@@ -20,7 +20,7 @@
 :root{
   --bg:#F8F6FF; --surface:#FFFFFF; --fg:#2A2340; --muted:#7A7394; --line:#E6E1F5; --track:#EEE9FA;
   --accent:#FF9600; --accent-d:#D97C00; --accent-t:#B85F00; --purple:#7C4DFF; --blue:#1CB0F6; --glow:rgba(255,150,0,.28);
-  --pos:#3E9B00; --neg:#E03A3A; --warn:#E08A00; --c2:#D9CBFF;
+  --pos:#4FBF1A; --neg:#E03A3A; --warn:#E08A00; --c2:#D9CBFF;
   --b1:#FF9600; --b2:#1CB0F6; --b3:#7C4DFF; --b4:#58CC02;
   --sel-bg:#FFF1DB; --sel-bd:#FFB84D;
   --sans:'Nunito',ui-rounded,system-ui,sans-serif;
@@ -33,13 +33,13 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#15111F; --surface:#201A30; --fg:#F4F0FF; --muted:#A99FC8; --line:#3A3254; --track:#2E2744;
   --accent:#FFA21F; --accent-d:#C97500; --accent-t:#FFB347; --purple:#A98BFF; --blue:#49C0F8; --glow:rgba(255,162,31,.35);
-  --pos:#6BDA1F; --neg:#FF6B6B; --warn:#FFB347; --c2:#4A3C86;
+  --pos:#8CF04A; --neg:#FF6B6B; --warn:#FFB347; --c2:#4A3C86;
   --b1:#FFA21F; --b2:#49C0F8; --b3:#A98BFF; --b4:#6BDA1F;
   --sel-bg:#3A2A1A; --sel-bd:#B87A24; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#15111F; --surface:#201A30; --fg:#F4F0FF; --muted:#A99FC8; --line:#3A3254; --track:#2E2744;
   --accent:#FFA21F; --accent-d:#C97500; --accent-t:#FFB347; --purple:#A98BFF; --blue:#49C0F8; --glow:rgba(255,162,31,.35);
-  --pos:#6BDA1F; --neg:#FF6B6B; --warn:#FFB347; --c2:#4A3C86;
+  --pos:#8CF04A; --neg:#FF6B6B; --warn:#FFB347; --c2:#4A3C86;
   --b1:#FFA21F; --b2:#49C0F8; --b3:#A98BFF; --b4:#6BDA1F;
   --sel-bg:#3A2A1A; --sel-bd:#B87A24; color-scheme:dark}
 *{box-sizing:border-box}
@@ -350,6 +350,10 @@ html.hide input[type=range]{opacity:.2}
 
 /* hover solo con puntero real: en pantallas táctiles el :hover se queda pegado tras el toque */
 @media (hover:hover) and (pointer:fine){.icon:hover{transform:translateY(-2px) rotate(-10deg)}.x:hover{color:var(--neg);transform:scale(1.25)}.chips button:hover{transform:translateY(-2px);color:var(--fg)}.brand:hover svg{animation:wiggle .5s}.btn:hover{filter:brightness(1.06)}.row:hover{background:var(--bg)}.icon:active{transform:translateY(2px) scale(.94)}}
+/* selector de fecha: en iOS ignora el ancho y se sale del recuadro */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:0;height:auto;padding:8px 12px;font-size:.9rem;line-height:1.3;overflow:hidden;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em;padding:0}
+input[type=date]::-webkit-calendar-picker-indicator{margin:0 0 0 6px;padding:0;opacity:.7}
 
 </style>
 </head>
@@ -418,6 +422,7 @@ function fix(j){
   j.v=2;
   j.cats=j.cats||clone(DEF);['i','g','a'].forEach(t=>{if(!Array.isArray(j.cats[t]))j.cats[t]=clone(DEF[t])});
   j.bucket=j.bucket||clone(BK_DEF);
+  j.pat=j.pat&&typeof j.pat==='object'&&/^\d{4}-\d{2}-\d{2}$/.test(j.pat.d||'')||(j.pat&&j.pat.off)?j.pat:null;
   j.bud=j.bud||{};j.budM=j.budM&&typeof j.budM==='object'?j.budM:{};
   j.bkn=(j.bkn&&typeof j.bkn==='object')?j.bkn:{};applyBK(j.bkn);
   j.rec=Array.isArray(j.rec)?j.rec.filter(r=>r&&r.id&&r.c&&/^\d{4}-\d{2}$/.test(r.last||'')):[];
@@ -671,6 +676,22 @@ async function readFileText(f){
   return await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result||'').replace(/^\uFEFF/,''));r.onerror=ko;r.readAsText(f)});
 }
 
+/* ===== Dinero líquido (cuenta, fondo de emergencia, colchón) calculado con los movimientos ===== */
+const isFE=c=>/emergencia/i.test(c||'');
+function patCalc(){
+  const p=S.pat;if(!p||p.off)return null;
+  let cta=+p.cta||0,fe=+p.fe||0,col=+p.col||0,inv=0;
+  S.tx.forEach(x=>{if(x.d<p.d)return;const a=+x.a||0;
+    if(x.t==='i')cta+=a;
+    else if(x.t==='g')cta-=a;
+    else if(x.t==='a'){
+      if(isFE(x.c)){fe+=a;cta-=a}
+      else if(bucketOf('a',x.c)==='c'){col+=a;cta-=a}
+      else{inv+=a;cta-=a}
+    }});
+  return {cta,fe,col,inv,tot:cta+fe+col};
+}
+
 /* ===== Idiomas: español (base), inglés y catalán =====
    Los textos de la app se escriben en español y se traducen al mostrarlos. */
 const LANGS=[['es','Español'],['en','English'],['ca','Català']];
@@ -686,7 +707,7 @@ const MESL_L={
   ca:['gener','febrer','març','abril','maig','juny','juliol','agost','setembre','octubre','novembre','desembre']
 };
 /* [español, inglés, català] */
-const DICT=[
+const DICT=[['Tu dinero líquido','Your liquid money','El teu diner líquid'],['En la cuenta (€)','In the account (€)','Al compte (€)'],['Fondo de emergencia (€)','Emergency fund (€)','Fons d\'emergència (€)'],['Colchón de inversión (€)','Investment cushion (€)','Coixí d\'inversió (€)'],['Desde el día','From day','Des del dia'],['Ahora no','Not now','Ara no'],['Ajustar al saldo real','Adjust to real balance','Ajustar al saldo real'],['Ajustar','Adjust','Ajustar'],['Volver a empezar','Start over','Tornar a començar'],['En la cuenta','In the account','Al compte'],['Fondo de emergencia','Emergency fund','Fons d\'emergència'],['Colchón de inversión','Investment cushion','Coixí d\'inversió'],['Dinero líquido guardado','Liquid money saved','Diner líquid desat'],['Saldos ajustados','Balances adjusted','Saldos ajustats'],
 ['Importar cartera','Import portfolio','Importa la cartera'],
 ['Trae tus posiciones desde MyInvestor o Trade Republic sin escribirlas a mano. Los datos se leen en tu dispositivo.','Bring in your positions from MyInvestor or Trade Republic without typing them in. The data is read on your device.','Porta les teves posicions des de MyInvestor o Trade Republic sense escriure-les a mà. Les dades es llegeixen al teu dispositiu.'],
 ['Abrir importador','Open importer','Obre l\'importador'],
@@ -1040,7 +1061,7 @@ const chartBox=(id,h)=>'<div class="chartbox"><svg id="'+id+'" role="img" aria-l
 const UI={cur:CM,mvF:'m',mvQ:'',mvT:'',mvC:'',mvMin:'',mvMax:'',planSub:'mes',year:NOW.getFullYear(),evo:'inv',anim:false,confirmDel:false};
 const mname=k=>{const p=k.split('-').map(Number);return MESL[p[1]-1]+' '+p[0]};
 const portfolioValue=()=>sum(S.pos,p=>p.q*p.pa);
-const netWorth=()=>sum(S.assets,x=>x.v)+portfolioValue()-sum(S.debts,x=>x.v);
+const netWorth=()=>{const l=patCalc();return sum(S.assets,x=>x.v)+portfolioValue()-sum(S.debts,x=>x.v)+(l?l.tot:0)};
 const shiftKey=(k,d)=>{const p=k.split('-').map(Number),dt=new Date(p[0],p[1]-1+d,1);return dt.getFullYear()+'-'+p2(dt.getMonth()+1)};
 
 function monthBar(){
@@ -1481,16 +1502,39 @@ function listBlock(title,key){
     '<form class="form" data-add="'+key+'" style="margin-top:14px"><label>Nombre<input name="n" required></label><label>Valor (€)<input name="v" type="text" step="0.01" inputmode="decimal" required></label><button class="btn" type="submit">Añadir</button></form></div>';
 }
 const pcs=n=>HIDE?'••%':(n>=0?'+':'−')+Math.abs(n).toFixed(1).replace('.',DEC)+'%';
+function liquidPanel(){
+  if(S.ex||(S.pat&&S.pat.off))return '';
+  const L=patCalc();
+  if(!L)return '<div class="panel"><h2>Tu dinero líquido</h2><p class="note" style="margin:0 0 10px">Dime con cuánto empiezas y Sprigwise lo irá actualizando con tus movimientos: lo que ingresas, lo que gastas y lo que apartas al fondo de emergencia y al colchón.</p>'+
+    '<form class="form" id="f-liq" style="grid-template-columns:1fr"><label>Desde el día<input name="d" type="date" required value="'+todayStrCore()+'"></label><label>En la cuenta (€)<input name="cta" type="text" inputmode="decimal" placeholder="0" required></label><label>Fondo de emergencia (€)<input name="fe" type="text" inputmode="decimal" placeholder="0" required></label><label>Colchón de inversión (€)<input name="col" type="text" inputmode="decimal" placeholder="0" required></label><button class="btn" type="submit">Guardar</button></form>'+
+    '<button class="btn ghost" id="liq-off" type="button" style="margin-top:10px">Ahora no</button></div>';
+  return '<div class="panel"><h2>Tu dinero líquido · '+eur(L.tot)+'</h2>'+
+    '<div class="row"><div class="l">En la cuenta</div><b class="'+(L.cta>=0?'':'neg')+'">'+eur(L.cta)+'</b></div>'+
+    '<div class="row"><div class="l">Fondo de emergencia</div><b>'+eur(L.fe)+'</b></div>'+
+    '<div class="row"><div class="l">Colchón de inversión</div><b>'+eur(L.col)+'</b></div>'+
+    (L.inv>0?'<p class="note">Desde el '+new Date(S.pat.d+'T12:00').toLocaleDateString(LOC)+' has invertido '+eur(L.inv)+'. Ese dinero sale de la cuenta; apúntalo en tu Cartera como posición para que cuente en el patrimonio.</p>':'')+
+    '<h2 style="margin-top:16px">Ajustar al saldo real</h2><p class="note" style="margin:0 0 10px">Si tu saldo real no coincide con el calculado, escribe el real y se corrige la diferencia.</p>'+
+    '<form class="form" id="f-adj" style="grid-template-columns:1fr"><label>En la cuenta (€)<input name="cta" type="text" inputmode="decimal" placeholder="'+Math.round(L.cta)+'"></label><label>Fondo de emergencia (€)<input name="fe" type="text" inputmode="decimal" placeholder="'+Math.round(L.fe)+'"></label><label>Colchón (€)<input name="col" type="text" inputmode="decimal" placeholder="'+Math.round(L.col)+'"></label><button class="btn" type="submit">Ajustar</button></form>'+
+    '<p class="note">Los movimientos de ahorro cuyo nombre contiene «emergencia» van al fondo; los del bloque Colchón, al colchón; el resto cuenta como inversión. Se cuenta desde el '+new Date(S.pat.d+'T12:00').toLocaleDateString(LOC)+'.</p>'+
+    '<button class="btn ghost" id="liq-reset" type="button" style="margin-top:14px">Volver a empezar</button></div>';
+}
+function wLiquid(){
+  const f=$('#f-liq');if(f)f.onsubmit=e=>{e.preventDefault();S.pat={d:f.d.value||todayStrCore(),cta:pf(f.cta.value)||0,fe:pf(f.fe.value)||0,col:pf(f.col.value)||0};commit();render(false);toast('Dinero líquido guardado')};
+  const off=$('#liq-off');if(off)off.onclick=()=>{S.pat={off:1};commit();render(false)};
+  const a=$('#f-adj');if(a)a.onsubmit=e=>{e.preventDefault();const L=patCalc();['cta','fe','col'].forEach(k=>{const raw=a[k].value.trim();if(raw==='')return;S.pat[k]=(+S.pat[k]||0)+(pf(raw)||0)-L[k]});commit();render(false);toast('Saldos ajustados')};
+  const r=$('#liq-reset');if(r)r.onclick=()=>{withUndo('Dinero líquido reiniciado',()=>{S.pat=null;commit()});render(false)};
+}
 function vPat(){
-  const a=sum(S.assets,x=>x.v),d=sum(S.debts,x=>x.v),pv=portfolioValue(),cost=sum(S.pos,p=>p.q*p.pm),pl=pv-cost,nw=a+pv-d;
+  const a=sum(S.assets,x=>x.v),d=sum(S.debts,x=>x.v),pv=portfolioValue(),cost=sum(S.pos,p=>p.q*p.pm),pl=pv-cost,L=patCalc(),nw=a+pv-d+(L?L.tot:0);
   const cols=['var(--b2)','var(--b4)','var(--b3)','var(--b1)','var(--muted)'];
   const parts=S.assets.map(x=>({n:x.n,v:x.v}));if(pv>0)parts.push({n:'Cartera',v:pv});
+  if(L){[['Cuenta',L.cta],['Fondo de emergencia',L.fe],['Colchón',L.col]].forEach(x=>{if(x[1]>0)parts.push({n:x[0],v:x[1]})})}
   const totA=sum(parts,x=>x.v);
   const rows=S.pos.map(p=>{const c=p.q*p.pm,v=p.q*p.pa,g=v-c;return {...p,cost:c,val:v,pl:g,pct:c?g/c*100:0}});
-  return '<div class="head"><div><h1>Patrimonio</h1><p class="sub">Lo que tienes, lo que debes y tu cartera</p></div></div>'+sampleBanner()+
+  return '<div class="head"><div><h1>Patrimonio</h1><p class="sub">Lo que tienes, lo que debes y tu cartera</p></div></div>'+sampleBanner()+liquidPanel()+
   '<div class="panel"><div class="kpi"><span>Patrimonio neto</span><b class="'+(nw>=0?'pos':'neg')+'" style="font-size:2.2rem">'+eur(nw)+'</b></div>'+
     (totA>0?'<div class="stack" style="margin-top:14px">'+parts.map((x,i)=>'<i title="'+esc(x.n)+'" style="width:'+(x.v/totA*100)+'%;background:'+cols[i%cols.length]+'"></i>').join('')+'</div><div class="legend">'+parts.map((x,i)=>'<span><i style="background:'+cols[i%cols.length]+'"></i>'+esc(x.n)+' '+Math.round(x.v/totA*100)+'%</span>').join('')+'</div>':'')+
-    '<p class="note">Patrimonio neto = activos + valor de la cartera − deudas. Si tienes tus inversiones en la Cartera, no las repitas como activo.</p></div>'+
+    '<p class="note">Patrimonio neto = activos + dinero líquido + valor de la cartera − deudas. Si tienes tus inversiones en la Cartera, no las repitas como activo.</p></div>'+
   '<div class="two">'+listBlock('Activos','assets')+listBlock('Deudas','debts')+'</div>'+
   '<div class="panel"><h2>Cartera · '+eur(pv)+'</h2>'+
     (rows.length?'<div class="grid" style="margin-bottom:14px"><div class="kpi"><span>Coste</span><b>'+eur(cost)+'</b></div><div class="kpi"><span>Ganancia / pérdida</span><b class="'+(pl>=0?'pos':'neg')+'">'+(pl>=0?'+':'−')+eur(Math.abs(pl))+'</b></div><div class="kpi"><span>Rentabilidad</span><b class="'+(pl>=0?'pos':'neg')+'">'+(cost?pcs(pl/cost*100):'—')+'</b></div></div>'+
@@ -1546,7 +1590,7 @@ async function pxUpdate(){
   const m=$('#px-msg');if(m)m.textContent=(ok?ok+' precios actualizados. ':'')+(fail.length?'No se pudo: '+fail.join(', ')+'. ':'')+pxLast();
 }
 function wPat(){
-  wireBanner();wireLists();
+  wireBanner();wireLists();wLiquid();
   $$('[data-sy]').forEach(i=>i.onchange=()=>{const o=S.pos.find(x=>x.id===i.dataset.sy);if(o){o.sy=i.value.trim();commit()}});
   $$('[data-cu]').forEach(i=>i.onchange=()=>{const o=S.pos.find(x=>x.id===i.dataset.cu);if(o){o.cu=i.value;commit()}});
   $('#px-go').onclick=pxUpdate;
@@ -1655,6 +1699,7 @@ function importAny(o){
     if(o.cats){['i','g','a'].forEach(t=>{(o.cats[t]||[]).forEach(c=>{if(S.cats[t].indexOf(c)<0)S.cats[t].push(c)})})}
     if(o.bud)Object.assign(S.bud,o.bud);
     if(o.budM)Object.assign(S.budM,o.budM);
+    if(o.pat&&!S.pat&&/^\d{4}-\d{2}-\d{2}$/.test(o.pat.d||''))S.pat={d:o.pat.d,cta:+o.pat.cta||0,fe:+o.pat.fe||0,col:+o.pat.col||0};
     ['assets','debts','pos','goals'].forEach(k=>{if(Array.isArray(o[k])&&o[k].length){const ids=new Set(S[k].map(x=>x.id));const n=o[k].filter(x=>!ids.has(x.id));S[k].push(...n);out.push(n.length+' de '+k)}});
   }
   if(o.def&&o.months){
