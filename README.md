@@ -1,6 +1,6 @@
 # Sprigwise — finanzas personales
 
-**Versión 2.6.1 · 7 de diciembre de 2026**
+**Versión 2.7.0 · 7 de diciembre de 2026**
 
 App personal de finanzas en un único archivo (`index.html`). Funciona en iPhone y en ordenador, sin cuentas ni servidores propios.
 
@@ -49,7 +49,7 @@ App personal de finanzas en un único archivo (`index.html`). Funciona en iPhone
 - Ignora filas vacías o de importe 0, omite duplicados y se puede deshacer.
 - Las compras de fondos (Vanguard, iShares, indexados…) entran como ahorro.
 
-**Importar cartera**: CSV o Excel de MyInvestor o Trade Republic (Patrimonio > importador).
+**Importar cartera** (Patrimonio > Importar cartera): acepta CSV o Excel de MyInvestor o Trade Republic. Admite tablas de posiciones, historiales de operaciones y el Excel de movimientos de la cuenta de MyInvestor: en ese caso suma lo invertido en cada fondo (sin participaciones, así que el valor es lo aportado). Salta las líneas de titular, cuenta y saldo, que nunca se leen.
 
 **Informes**: informe anual en .xlsx y copia de los movimientos para Excel.
 
@@ -65,6 +65,7 @@ App personal de finanzas en un único archivo (`index.html`). Funciona en iPhone
 Sprigwise organiza información; no es asesoramiento financiero ni fiscal. Las decisiones y el riesgo son tuyos.
 
 ## Historial
+- **2.7.0** (2026-12-07): el importador de cartera lee el Excel de movimientos de MyInvestor.
 - **2.6.1** (2026-12-07): la calculadora es una tarjeta redondeada por todos los lados.
 - **2.6.0** (2026-12-07): calculadora con porcentajes, interés y botón para usar el resultado.
 - **2.5.0** (2026-12-07): calculadora integrada.
