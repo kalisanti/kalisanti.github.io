@@ -1,1 +1,1 @@
-Sprigwise 2.7.0 (2026-12-07)
+Brote 2.8.1 (2026-12-09) - nuevo nombre y logo (antes Sprigwise)

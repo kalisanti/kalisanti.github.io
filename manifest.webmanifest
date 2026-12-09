@@ -1,6 +1,6 @@
 {
-  "name": "Sprigwise",
-  "short_name": "Sprigwise",
+  "name": "Brote",
+  "short_name": "Brote",
   "description": "Tus finanzas personales: movimientos, plan mensual, patrimonio e interés compuesto.",
   "lang": "es",
   "start_url": "./index.html",
